@@ -57,6 +57,11 @@ func child(name string, args []string) error {
 		return err
 	}
 
+	err = syscall.Mount("proc", "/proc", "proc", 0, "")
+	if err != nil {
+		return err
+	}
+
 	path, err := exec.LookPath(name)
 	if err != nil {
 		return err
