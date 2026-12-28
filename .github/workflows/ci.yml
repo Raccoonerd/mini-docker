@@ -48,5 +48,5 @@ jobs:
 
       - name: Container has its own hostname
         run: |
-          [ "$(sudo ./minidocker run uname -n)" = "container"]
-          [ "$(uname -n)" != "container"]
+          [ "$(sudo ./minidocker run uname -n)" = "container" ]
+          [ "$(uname -n)" != "container" ]
