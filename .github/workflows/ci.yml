@@ -50,3 +50,7 @@ jobs:
         run: |
           [ "$(sudo ./minidocker run uname -n)" = "container" ]
           [ "$(uname -n)" != "container" ]
+      
+      - name: Container command runs as PID 1
+        run: |
+          [ "$(sudo ./minidocker run bash -c 'echo $$')" == "1" ]
