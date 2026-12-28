@@ -53,4 +53,9 @@ jobs:
       
       - name: Container command runs as PID 1
         run: |
-          [ "$(sudo ./minidocker run bash -c 'echo $$')" == "1" ]
+          [ "$(sudo ./minidocker run bash -c 'echo $$')" = "1" ]
+      
+      - name: Container sees only its own processes
+        run: |
+          [ "$(sudo ./minidocker run ps -e --no-headers | wc -l)" = "1" ]
+          [ "$(ps -e --no-headers | wc -l)" -gt 1 ]
