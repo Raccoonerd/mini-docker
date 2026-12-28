@@ -38,7 +38,9 @@ func run(name string, args []string) error {
 	cmd.Stderr = os.Stderr
 
 	cmd.SysProcAttr = &syscall.SysProcAttr{
-		Cloneflags: syscall.CLONE_NEWUTS | syscall.CLONE_NEWPID,
+		Cloneflags: syscall.CLONE_NEWUTS |
+			syscall.CLONE_NEWPID |
+			syscall.CLONE_NEWNS,
 	}
 
 	return cmd.Run()
@@ -46,6 +48,11 @@ func run(name string, args []string) error {
 
 func child(name string, args []string) error {
 	err := syscall.Sethostname([]byte("container"))
+	if err != nil {
+		return err
+	}
+
+	err = syscall.Mount("", "/", "", syscall.MS_PRIVATE|syscall.MS_REC, "")
 	if err != nil {
 		return err
 	}
