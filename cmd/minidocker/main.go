@@ -8,19 +8,30 @@ import (
 )
 
 func main() {
-	if len(os.Args) < 3 || os.Args[1] != "run" {
+	if len(os.Args) < 3 {
 		fmt.Fprintln(os.Stderr, "usage: minidocker run <command> [args]")
 		os.Exit(1)
 	}
 
-	if err := run(os.Args[2], os.Args[3:]); err != nil {
-		fmt.Fprintln(os.Stderr, "error: ", err)
+	var err error
+	switch os.Args[1] {
+	case "run":
+		err = run(os.Args[2], os.Args[3:])
+	case "child":
+		err = child(os.Args[2], os.Args[3:])
+	default:
+		err = fmt.Errorf("unknown command %q", os.Args[1])
+	}
+
+	if err != nil {
+		fmt.Fprintln(os.Stderr, "error:", err)
 		os.Exit(1)
 	}
 }
 
 func run(name string, args []string) error {
-	cmd := exec.Command(name, args...)
+	newargs := append([]string{"child", name}, args...)
+	cmd := exec.Command("/proc/self/exe", newargs...)
 
 	cmd.Stdout = os.Stdout
 	cmd.Stdin = os.Stdin
@@ -31,4 +42,19 @@ func run(name string, args []string) error {
 	}
 
 	return cmd.Run()
+}
+
+func child(name string, args []string) error {
+	err := syscall.Sethostname([]byte("container"))
+	if err != nil {
+		return err
+	}
+
+	path, err := exec.LookPath(name)
+	if err != nil {
+		return err
+	}
+
+	newargs := append([]string{name}, args...)
+	return syscall.Exec(path, newargs, os.Environ())
 }
