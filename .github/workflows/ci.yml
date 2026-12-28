@@ -1,0 +1,48 @@
+name: CI
+
+on:
+  push:
+    branches: [main, develop]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+          cache: false # no dependencies yet, nothing to cache
+
+      - name: Formatting
+        run: |
+          files=$(gofmt -l .)
+          if [ -n "$files" ]; then
+            echo "Run gofmt on:"
+            echo "$files"
+            exit 1
+          fi
+
+      - name: Vet
+        run: go vet ./...
+
+      - name: Build
+        run: go build ./cmd/minidocker
+
+      - name: Unit tests
+        run: go test ./...
+
+      - name: UTS namespace is isolated
+        run: |
+          host=$(readlink /proc/self/ns/uts)
+          container=$(sudo ./minidocker run readlink /proc/self/ns/uts)
+          echo "host:      $host"
+          echo "container: $container"
+          [ -n "$container" ] && [ "$host" != "$container" ]
+
