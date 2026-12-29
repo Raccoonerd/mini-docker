@@ -68,7 +68,7 @@ jobs:
       
       - name: Container sees only its own processes
         run: |
-          [ "$(sudo ./minidocker run ps | wc -l)" = "1" ]
+          [ "$(sudo ./minidocker run ps | wc -l)" = "2" ]
           [ "$(ps -e --no-headers | wc -l)" -gt 1 ]
 
       - name: Container runs on its own rootfs
