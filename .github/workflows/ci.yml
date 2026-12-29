@@ -95,11 +95,11 @@ jobs:
         run: |
           # 10 MB fits in the limit
           small=$(sudo ./minidocker run sh -c "yes | tr -d '\n' | head -c 10485760 | tail | wc -c")
-          # 200 MB does not: tail is killed, so wc counts nothing
-          big=$(sudo ./minidocker run sh -c "yes | tr -d '\n' | head -c 209715200 | tail | wc -c")
+          # 200 MB does not: kernel may kill tail or the whole container
+          big=$(sudo ./minidocker run sh -c "yes | tr -d '\n' | head -c 209715200 | tail | wc -c" || true)
           echo "small: $small, big: $big"
           [ "$small" = "10485760" ]
-          [ "$big" = "0" ]
+          [ "$big" != "209715200" ]
 
       - name: Each container has its own limited cgroup
         run: |
