@@ -4,6 +4,8 @@ import (
 	"fmt"
 	"os"
 	"os/exec"
+	"path/filepath"
+	"strconv"
 	"syscall"
 )
 
@@ -18,7 +20,7 @@ func main() {
 	case "run":
 		err = run(os.Args[2], os.Args[3:])
 	case "child":
-		err = child(os.Args[2], os.Args[3:])
+		err = child(os.Args[2], os.Args[3], os.Args[4:])
 	default:
 		err = fmt.Errorf("unknown command %q", os.Args[1])
 	}
@@ -30,7 +32,8 @@ func main() {
 }
 
 func run(name string, args []string) error {
-	newargs := append([]string{"child", name}, args...)
+	path := "/sys/fs/cgroup/minidocker-" + strconv.Itoa(os.Getpid())
+	newargs := append([]string{"child", path, name}, args...)
 	cmd := exec.Command("/proc/self/exe", newargs...)
 
 	cmd.Stdout = os.Stdout
@@ -43,10 +46,25 @@ func run(name string, args []string) error {
 			syscall.CLONE_NEWNS,
 	}
 
-	return cmd.Run()
+	err := setupCgroup(path)
+	if err != nil {
+		return err
+	}
+
+	runErr := cmd.Run()
+
+	err = os.Remove(path)
+	if runErr != nil {
+		return runErr
+	}
+	if err != nil {
+		return err
+	}
+
+	return nil
 }
 
-func child(name string, args []string) error {
+func child(path string, name string, args []string) error {
 	err := syscall.Sethostname([]byte("container"))
 	if err != nil {
 		return err
@@ -61,11 +79,18 @@ func child(name string, args []string) error {
 	if err != nil {
 		return err
 	}
-	err = os.MkdirAll("/var/lib/minidocker/rootfs/oldroot", 0700)
+	oldrootPath, err := os.MkdirTemp("/var/lib/minidocker/rootfs", "oldroot-")
 	if err != nil {
 		return err
 	}
-	err = syscall.PivotRoot("/var/lib/minidocker/rootfs", "/var/lib/minidocker/rootfs/oldroot")
+
+	pid := []byte(strconv.Itoa(os.Getpid()))
+	err = os.WriteFile(path+"/cgroup.procs", pid, 0644)
+	if err != nil {
+		return err
+	}
+
+	err = syscall.PivotRoot("/var/lib/minidocker/rootfs", oldrootPath)
 	if err != nil {
 		return err
 	}
@@ -74,12 +99,14 @@ func child(name string, args []string) error {
 		return err
 	}
 
-	err = syscall.Unmount("/oldroot", syscall.MNT_DETACH)
+	oldroot := "/" + filepath.Base(oldrootPath)
+
+	err = syscall.Unmount(oldroot, syscall.MNT_DETACH)
 	if err != nil {
 		return err
 	}
 
-	err = os.Remove("/oldroot")
+	err = os.Remove(oldroot)
 	if err != nil {
 		return err
 	}
@@ -94,11 +121,35 @@ func child(name string, args []string) error {
 		return err
 	}
 
-	path, err := exec.LookPath(name)
+	progPath, err := exec.LookPath(name)
 	if err != nil {
 		return err
 	}
 
 	newargs := append([]string{name}, args...)
-	return syscall.Exec(path, newargs, os.Environ())
+	return syscall.Exec(progPath, newargs, os.Environ())
+}
+
+func setupCgroup(path string) error {
+	err := os.MkdirAll(path, 0755)
+	if err != nil {
+		return err
+	}
+
+	err = os.WriteFile(path+"/memory.max", []byte("50M"), 0644)
+	if err != nil {
+		return err
+	}
+
+	err = os.WriteFile(path+"/memory.swap.max", []byte("0"), 0644)
+	if err != nil {
+		return err
+	}
+
+	err = os.WriteFile(path+"/cpu.max", []byte("50000 100000"), 0644)
+	if err != nil {
+		return err
+	}
+
+	return nil
 }
