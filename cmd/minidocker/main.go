@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"os"
 	"os/exec"
+	"strconv"
 	"syscall"
 )
 
@@ -43,6 +44,11 @@ func run(name string, args []string) error {
 			syscall.CLONE_NEWNS,
 	}
 
+	err := setupCgroup()
+	if err != nil {
+		return err
+	}
+
 	return cmd.Run()
 }
 
@@ -65,6 +71,13 @@ func child(name string, args []string) error {
 	if err != nil {
 		return err
 	}
+
+	pid := []byte(strconv.Itoa(os.Getpid()))
+	err = os.WriteFile("/sys/fs/cgroup/minidocker/cgroup.procs", pid, 0644)
+	if err != nil {
+		return err
+	}
+
 	err = syscall.PivotRoot("/var/lib/minidocker/rootfs", "/var/lib/minidocker/rootfs/oldroot")
 	if err != nil {
 		return err
@@ -101,4 +114,23 @@ func child(name string, args []string) error {
 
 	newargs := append([]string{name}, args...)
 	return syscall.Exec(path, newargs, os.Environ())
+}
+
+func setupCgroup() error {
+	err := os.MkdirAll("/sys/fs/cgroup/minidocker", 0755)
+	if err != nil {
+		return err
+	}
+
+	err = os.WriteFile("/sys/fs/cgroup/minidocker/memory.max", []byte("50M"), 0644)
+	if err != nil {
+		return err
+	}
+
+	err = os.WriteFile("/sys/fs/cgroup/minidocker/memory.swap.max", []byte("0"), 0644)
+	if err != nil {
+		return err
+	}
+
+	return nil
 }
