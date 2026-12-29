@@ -89,6 +89,11 @@ func child(name string, args []string) error {
 		return err
 	}
 
+	err = os.Setenv("PATH", "/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin")
+	if err != nil {
+		return err
+	}
+
 	path, err := exec.LookPath(name)
 	if err != nil {
 		return err
