@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"os"
 	"os/exec"
+	"path/filepath"
 	"strconv"
 	"syscall"
 )
@@ -78,7 +79,7 @@ func child(path string, name string, args []string) error {
 	if err != nil {
 		return err
 	}
-	err = os.MkdirAll("/var/lib/minidocker/rootfs/oldroot", 0700)
+	oldrootPath, err := os.MkdirTemp("/var/lib/minidocker/rootfs", "oldroot-")
 	if err != nil {
 		return err
 	}
@@ -89,7 +90,7 @@ func child(path string, name string, args []string) error {
 		return err
 	}
 
-	err = syscall.PivotRoot("/var/lib/minidocker/rootfs", "/var/lib/minidocker/rootfs/oldroot")
+	err = syscall.PivotRoot("/var/lib/minidocker/rootfs", oldrootPath)
 	if err != nil {
 		return err
 	}
@@ -98,12 +99,14 @@ func child(path string, name string, args []string) error {
 		return err
 	}
 
-	err = syscall.Unmount("/oldroot", syscall.MNT_DETACH)
+	oldroot := "/" + filepath.Base(oldrootPath)
+
+	err = syscall.Unmount(oldroot, syscall.MNT_DETACH)
 	if err != nil {
 		return err
 	}
 
-	err = os.Remove("/oldroot")
+	err = os.Remove(oldroot)
 	if err != nil {
 		return err
 	}
@@ -118,13 +121,13 @@ func child(path string, name string, args []string) error {
 		return err
 	}
 
-	prog_path, err := exec.LookPath(name)
+	progPath, err := exec.LookPath(name)
 	if err != nil {
 		return err
 	}
 
 	newargs := append([]string{name}, args...)
-	return syscall.Exec(prog_path, newargs, os.Environ())
+	return syscall.Exec(progPath, newargs, os.Environ())
 }
 
 func setupCgroup(path string) error {
