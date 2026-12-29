@@ -38,7 +38,7 @@ jobs:
       - name: Unit tests
         run: go test ./...
 
-      -name: Prepare Alpine rootfs
+      - name: Prepare Alpine rootfs
         env:
           ALPINE_URL: https://dl-cdn.alpinelinux.org/alpine/v3.25/releases/x86_64
           ALPINE_FILE: alpine-minirootfs-3.25.1-x86_64.tar.gz
