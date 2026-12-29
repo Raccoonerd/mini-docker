@@ -132,5 +132,10 @@ func setupCgroup() error {
 		return err
 	}
 
+	err = os.WriteFile("/sys/fs/cgroup/minidocker/cpu.max", []byte("50000 100000"), 0644)
+	if err != nil {
+		return err
+	}
+
 	return nil
 }
