@@ -47,7 +47,7 @@ jobs:
           curl -fsSL --retry 3 -o "/tmp/$ALPINE_FILE" "$ALPINE_URL/$ALPINE_FILE"
           echo "$ALPINE_SHA256 /tmp/$ALPINE_FILE" | sha256sum -c -
           sudo mkdir -p /var/lib/minidocker/rootfs
-          sudo tar -xzf "/tmp/$APLINE_FILE" -C /var/lib/minidocker/rootfs
+          sudo tar -xzf "/tmp/$ALPINE_FILE" -C /var/lib/minidocker/rootfs
 
       - name: UTS namespace is isolated
         run: |
@@ -64,11 +64,11 @@ jobs:
       
       - name: Container command runs as PID 1
         run: |
-          [ "$(sudo ./minidocker run bash -c 'echo $$')" = "1" ]
+          [ "$(sudo ./minidocker run sh -c 'echo $$')" = "1" ]
       
       - name: Container sees only its own processes
         run: |
-          [ "$(sudo ./minidocker run ps -e --no-headers | wc -l)" = "1" ]
+          [ "$(sudo ./minidocker run ps | wc -l)" = "1" ]
           [ "$(ps -e --no-headers | wc -l)" -gt 1 ]
 
       - name: Container runs on its own rootfs
