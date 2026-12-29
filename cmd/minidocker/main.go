@@ -57,7 +57,39 @@ func child(name string, args []string) error {
 		return err
 	}
 
+	err = syscall.Mount("/var/lib/minidocker/rootfs", "/var/lib/minidocker/rootfs", "", syscall.MS_BIND|syscall.MS_REC, "")
+	if err != nil {
+		return err
+	}
+	err = os.MkdirAll("/var/lib/minidocker/rootfs/oldroot", 0700)
+	if err != nil {
+		return err
+	}
+	err = syscall.PivotRoot("/var/lib/minidocker/rootfs", "/var/lib/minidocker/rootfs/oldroot")
+	if err != nil {
+		return err
+	}
+	err = os.Chdir("/")
+	if err != nil {
+		return err
+	}
+
+	err = syscall.Unmount("/oldroot", syscall.MNT_DETACH)
+	if err != nil {
+		return err
+	}
+
+	err = os.Remove("/oldroot")
+	if err != nil {
+		return err
+	}
+
 	err = syscall.Mount("proc", "/proc", "proc", 0, "")
+	if err != nil {
+		return err
+	}
+
+	err = os.Setenv("PATH", "/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin")
 	if err != nil {
 		return err
 	}
