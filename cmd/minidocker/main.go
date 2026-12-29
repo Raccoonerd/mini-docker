@@ -74,6 +74,16 @@ func child(name string, args []string) error {
 		return err
 	}
 
+	err = syscall.Unmount("/oldroot", syscall.MNT_DETACH)
+	if err != nil {
+		return err
+	}
+
+	err = os.Remove("/oldroot")
+	if err != nil {
+		return err
+	}
+
 	err = syscall.Mount("proc", "/proc", "proc", 0, "")
 	if err != nil {
 		return err
