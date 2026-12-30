@@ -1,4 +1,4 @@
-package main
+package container
 
 import (
 	"os"
@@ -13,7 +13,7 @@ const (
 	defaultPATH = "/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
 )
 
-func child(path string, name string, args []string) error {
+func Child(path string, name string, args []string) error {
 	if err := syscall.Sethostname([]byte("container")); err != nil {
 		return err
 	}
