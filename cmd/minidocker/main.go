@@ -9,6 +9,11 @@ import (
 	"syscall"
 )
 
+const (
+	rootfsPath	= "/var/lib/minidocker/rootfs"
+	defaultPATH = "/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
+)
+
 func main() {
 	if len(os.Args) < 3 {
 		fmt.Fprintln(os.Stderr, "usage: minidocker run <command> [args]")
@@ -46,78 +51,65 @@ func run(name string, args []string) error {
 			syscall.CLONE_NEWNS,
 	}
 
-	err := setupCgroup(path)
-	if err != nil {
+	if err := setupCgroup(path); err != nil {
 		return err
 	}
 
 	runErr := cmd.Run()
 
-	err = os.Remove(path)
+	err := os.Remove(path)
 	if runErr != nil {
 		return runErr
 	}
-	if err != nil {
-		return err
-	}
 
-	return nil
+	return err
 }
 
 func child(path string, name string, args []string) error {
-	err := syscall.Sethostname([]byte("container"))
-	if err != nil {
+	if err := syscall.Sethostname([]byte("container")); err != nil {
 		return err
 	}
 
-	err = syscall.Mount("", "/", "", syscall.MS_PRIVATE|syscall.MS_REC, "")
-	if err != nil {
+	if err := syscall.Mount("", "/", "", syscall.MS_PRIVATE|syscall.MS_REC, ""); err != nil {
 		return err
 	}
 
-	err = syscall.Mount("/var/lib/minidocker/rootfs", "/var/lib/minidocker/rootfs", "", syscall.MS_BIND|syscall.MS_REC, "")
-	if err != nil {
+	if err := syscall.Mount(rootfsPath, rootfsPath, "", syscall.MS_BIND|syscall.MS_REC, ""); err != nil {
 		return err
 	}
-	oldrootPath, err := os.MkdirTemp("/var/lib/minidocker/rootfs", "oldroot-")
+
+	oldrootPath, err := os.MkdirTemp(rootfsPath, "oldroot-")
 	if err != nil {
 		return err
 	}
 
 	pid := []byte(strconv.Itoa(os.Getpid()))
-	err = os.WriteFile(path+"/cgroup.procs", pid, 0644)
-	if err != nil {
+	if err := os.WriteFile(path+"/cgroup.procs", pid, 0644); err != nil {
 		return err
 	}
 
-	err = syscall.PivotRoot("/var/lib/minidocker/rootfs", oldrootPath)
-	if err != nil {
+	if err := syscall.PivotRoot(rootfsPath, oldrootPath); err != nil {
 		return err
 	}
-	err = os.Chdir("/")
-	if err != nil {
+	if err := os.Chdir("/"); err != nil {
 		return err
 	}
 
 	oldroot := "/" + filepath.Base(oldrootPath)
 
-	err = syscall.Unmount(oldroot, syscall.MNT_DETACH)
-	if err != nil {
+	if err := syscall.Unmount(oldroot, syscall.MNT_DETACH); err != nil {
 		return err
 	}
 
-	err = os.Remove(oldroot)
-	if err != nil {
+	if err := os.Remove(oldroot); err != nil {
 		return err
 	}
 
-	err = syscall.Mount("proc", "/proc", "proc", 0, "")
-	if err != nil {
+	if err := syscall.Mount("proc", "/proc", "proc", 0, ""); err != nil {
 		return err
 	}
 
-	err = os.Setenv("PATH", "/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin")
-	if err != nil {
+	if err := os.Setenv("PATH", "/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"); err != nil {
 		return err
 	}
 
@@ -131,25 +123,17 @@ func child(path string, name string, args []string) error {
 }
 
 func setupCgroup(path string) error {
-	err := os.MkdirAll(path, 0755)
-	if err != nil {
+	if err := os.MkdirAll(path, 0755); err != nil {
 		return err
 	}
 
-	err = os.WriteFile(path+"/memory.max", []byte("50M"), 0644)
-	if err != nil {
+	if err := os.WriteFile(path+"/memory.max", []byte("50M"), 0644); err != nil {
 		return err
 	}
 
-	err = os.WriteFile(path+"/memory.swap.max", []byte("0"), 0644)
-	if err != nil {
+	if err := os.WriteFile(path+"/memory.swap.max", []byte("0"), 0644); err != nil {
 		return err
 	}
 
-	err = os.WriteFile(path+"/cpu.max", []byte("50000 100000"), 0644)
-	if err != nil {
-		return err
-	}
-
-	return nil
+	return os.WriteFile(path+"/cpu.max", []byte("50000 100000"), 0644)
 }
