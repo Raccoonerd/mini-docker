@@ -3,7 +3,7 @@ package main
 import "os"
 
 func setupCgroup(path string) error {
-	if err := os.MkdirAll(path, 0755); err != nil {
+	if err := os.Mkdir(path, 0755); err != nil {
 		return err
 	}
 
