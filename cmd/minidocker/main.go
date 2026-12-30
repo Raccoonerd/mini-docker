@@ -10,7 +10,7 @@ import (
 )
 
 const (
-	rootfsPath	= "/var/lib/minidocker/rootfs"
+	rootfsPath  = "/var/lib/minidocker/rootfs"
 	defaultPATH = "/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
 )
 
@@ -109,7 +109,7 @@ func child(path string, name string, args []string) error {
 		return err
 	}
 
-	if err := os.Setenv("PATH", "/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"); err != nil {
+	if err := os.Setenv("PATH", defaultPATH); err != nil {
 		return err
 	}
 
