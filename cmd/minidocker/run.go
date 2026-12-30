@@ -3,12 +3,11 @@ package main
 import (
 	"os"
 	"os/exec"
-	"strconv"
 	"syscall"
 )
 
 func run(name string, args []string) error {
-	path := "/sys/fs/cgroup/minidocker-" + strconv.Itoa(os.Getpid())
+	path := "/sys/fs/cgroup/minidocker-" + newID()
 	newargs := append([]string{"child", path, name}, args...)
 	cmd := exec.Command("/proc/self/exe", newargs...)
 
