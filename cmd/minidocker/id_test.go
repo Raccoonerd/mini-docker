@@ -7,7 +7,7 @@ func TestNewIDLength(t *testing.T) {
 	want := 12
 
 	if len(id) != want {
-		t.Errorf("len(NewID()) = %d, want %d", len(id), want)
+		t.Errorf("len(newID()) = %d, want %d", len(id), want)
 	}
 }
 

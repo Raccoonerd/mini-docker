@@ -10,5 +10,4 @@ func newID() string {
 	rand.Read(b)
 
 	return hex.EncodeToString(b)
-
 }
