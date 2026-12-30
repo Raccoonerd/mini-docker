@@ -1,4 +1,4 @@
-package main
+package container
 
 import (
 	"os"
@@ -6,7 +6,7 @@ import (
 	"syscall"
 )
 
-func run(name string, args []string) error {
+func Run(name string, args []string) error {
 	path := "/sys/fs/cgroup/minidocker-" + newID()
 	newargs := append([]string{"child", path, name}, args...)
 	cmd := exec.Command("/proc/self/exe", newargs...)

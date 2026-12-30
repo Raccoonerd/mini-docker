@@ -3,6 +3,8 @@ package main
 import (
 	"fmt"
 	"os"
+
+	"github.com/Raccoonerd/mini-docker/internal/container"
 )
 
 func main() {
@@ -14,9 +16,9 @@ func main() {
 	var err error
 	switch os.Args[1] {
 	case "run":
-		err = run(os.Args[2], os.Args[3:])
+		err = container.Run(os.Args[2], os.Args[3:])
 	case "child":
-		err = child(os.Args[2], os.Args[3], os.Args[4:])
+		err = container.Child(os.Args[2], os.Args[3], os.Args[4:])
 	default:
 		err = fmt.Errorf("unknown command %q", os.Args[1])
 	}
