@@ -62,6 +62,16 @@ func newHandler() http.Handler {
 		json.NewEncoder(w).Encode(info)
 	})
 
+	mux.HandleFunc("GET /containers/{id}", func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		info, ok := s.get(r.PathValue("id"))
+		if !ok {
+			writeError(w, 404, "container not found")
+			return
+		}
+		json.NewEncoder(w).Encode(info)
+	})
+
 	return mux
 }
 
