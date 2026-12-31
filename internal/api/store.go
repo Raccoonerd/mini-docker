@@ -35,7 +35,9 @@ func (s *store) list() []Container {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	if len(s.containers) != 0 {
-		return slices.Collect(maps.Values(s.containers))
+		return slices.SortedFunc(maps.Values(s.containers), func(a, b Container) int {
+			return a.CreatedAt.Compare(b.CreatedAt)
+		})
 	}
 
 	return []Container{}

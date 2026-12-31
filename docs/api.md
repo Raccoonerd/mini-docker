@@ -10,7 +10,8 @@ Every error looks like this: `{"error": "message"}`
   "id": "a1b2c3",
   "command": ["sleep", "300"],
   "state": "running",
-  "exit_code": null
+  "exit_code": null,
+  "created_at": "2026-12-31T02:20:00+01:00"
 }
 ```
 
@@ -30,6 +31,8 @@ Request body: `{"command": ["sleep", "300"]}`
 Returns every container, both running and exited.
 
 - `200`: an array of container objects, `[]` if there are none
+
+Returns every container, both running and exited, oldest first
 
 ## GET /containers/{id}
 Returns the details of a single container.
