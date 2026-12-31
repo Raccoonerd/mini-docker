@@ -2,7 +2,11 @@ package api
 
 import (
 	"encoding/json"
+	"errors"
 	"net/http"
+	"os/exec"
+
+	"github.com/Raccoonerd/mini-docker/internal/container"
 )
 
 func Serve() error {
@@ -10,13 +14,59 @@ func Serve() error {
 }
 
 func newHandler() http.Handler {
-	list := []Container{}
+	s := newStore()
 	mux := http.NewServeMux()
 
 	mux.HandleFunc("GET /containers", func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
-		json.NewEncoder(w).Encode(list)
+		json.NewEncoder(w).Encode(s.list())
+	})
+
+	mux.HandleFunc("POST /containers", func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+
+		var req struct {
+			Command []string `json:"command"`
+		}
+
+		if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+			writeError(w, 400, err.Error())
+			return
+		}
+
+		if len(req.Command) == 0 {
+			writeError(w, 400, "no command")
+			return
+		}
+
+		c, err := container.Start(req.Command[0], req.Command[1:])
+		if err != nil {
+			writeError(w, 500, err.Error())
+		}
+
+		info := Container{ID: c.ID, Command: req.Command, State: "running"}
+		s.add(info)
+
+		go func() {
+			code := 0
+			err := c.Wait()
+			var exitErr *exec.ExitError
+			if errors.As(err, &exitErr) {
+				code = exitErr.ExitCode()
+			}
+
+			s.markExited(info.ID, code)
+		}()
+
+		w.WriteHeader(201)
+		json.NewEncoder(w).Encode(info)
 	})
 
 	return mux
+}
+
+func writeError(w http.ResponseWriter, code int, msg string) {
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(code)
+	json.NewEncoder(w).Encode(map[string]string{"error": msg})
 }

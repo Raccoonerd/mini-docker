@@ -7,8 +7,8 @@ import (
 )
 
 type store struct {
-	mu					sync.Mutex
-	containers	map[string]Container
+	mu         sync.Mutex
+	containers map[string]Container
 }
 
 func newStore() *store {
@@ -17,11 +17,11 @@ func newStore() *store {
 	return &s
 }
 
-func (s *store) add(c Container){
+func (s *store) add(c Container) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 
-	s.containers[c.ID] = c 
+	s.containers[c.ID] = c
 }
 
 func (s *store) get(id string) (Container, bool) {
@@ -40,7 +40,7 @@ func (s *store) list() []Container {
 
 	return []Container{}
 }
-func (s *store) markExited(id string, code int){
+func (s *store) markExited(id string, code int) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	c, ok := s.containers[id]
