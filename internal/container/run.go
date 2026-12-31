@@ -6,8 +6,15 @@ import (
 	"syscall"
 )
 
-func Run(name string, args []string) error {
-	path := "/sys/fs/cgroup/minidocker-" + newID()
+type Container struct {
+	ID         string
+	cmd        *exec.Cmd
+	cgroupPath string
+}
+
+func Start(name string, args []string) (*Container, error) {
+	id := newID()
+	path := "/sys/fs/cgroup/minidocker-" + id
 	newargs := append([]string{"child", path, name}, args...)
 	cmd := exec.Command("/proc/self/exe", newargs...)
 
@@ -22,15 +29,34 @@ func Run(name string, args []string) error {
 	}
 
 	if err := setupCgroup(path); err != nil {
+		os.Remove(path)
+		return nil, err
+	}
+
+	container := Container{ID: id, cmd: cmd, cgroupPath: path}
+
+	if err := cmd.Start(); err != nil {
+		os.Remove(path)
+		return nil, err
+	}
+
+	return &container, nil
+}
+
+func (c *Container) Wait() error {
+	procErr := c.cmd.Wait()
+	err := os.Remove(c.cgroupPath)
+
+	if procErr != nil {
+		return procErr
+	}
+	return err
+}
+
+func Run(name string, args []string) error {
+	container, err := Start(name, args)
+	if err != nil {
 		return err
 	}
-
-	runErr := cmd.Run()
-
-	err := os.Remove(path)
-	if runErr != nil {
-		return runErr
-	}
-
-	return err
+	return container.Wait()
 }
