@@ -5,6 +5,7 @@ import (
 	"errors"
 	"net/http"
 	"os/exec"
+	"time"
 
 	"github.com/Raccoonerd/mini-docker/internal/container"
 )
@@ -42,9 +43,10 @@ func newHandler() http.Handler {
 		c, err := container.Start(req.Command[0], req.Command[1:])
 		if err != nil {
 			writeError(w, 500, err.Error())
+			return
 		}
 
-		info := Container{ID: c.ID, Command: req.Command, State: "running"}
+		info := Container{ID: c.ID, Command: req.Command, State: "running", CreatedAt: time.Now()}
 		s.add(info)
 
 		go func() {
